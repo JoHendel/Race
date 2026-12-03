@@ -266,6 +266,7 @@ export class ClientSession {
   private transport: ClientTransport | null = null;
   private timer = 0;
   private closedByUs = false;
+  private welcomed: (() => void) | null = null;
 
   constructor(
     private readonly signaling: SignalingProvider,
@@ -283,6 +284,14 @@ export class ClientSession {
       if (!this.closedByUs) this.events.onClosed("Die Verbindung zum Host ist abgebrochen.");
     });
     t.send({ t: "hello", clientId: this.clientId, name: this.name, car: currentCar() });
+    // the data channel is open – the host must greet us within a few seconds
+    await new Promise<void>((resolve, reject) => {
+      const timer = window.setTimeout(() => reject(new Error("Der Host antwortet nicht.")), 10_000);
+      this.welcomed = () => {
+        window.clearTimeout(timer);
+        resolve();
+      };
+    });
     this.timer = window.setInterval(() => {
       if (this.race && !this.race.spectating) t.send({ t: "car", state: this.race.localCarState() });
     }, 1000 / SNAPSHOT_RATE);
@@ -292,6 +301,8 @@ export class ClientSession {
     switch (msg.t) {
       case "welcome":
       case "lobby":
+        this.welcomed?.();
+        this.welcomed = null;
         this.players = msg.players;
         this.settings = msg.settings;
         this.events.onLobby(msg.players, msg.settings);
@@ -307,6 +318,8 @@ export class ClientSession {
         this.events.onToLobby();
         break;
       case "kick":
+        this.welcomed?.(); // answered – the notice explains why
+        this.welcomed = null;
         this.events.onClosed(msg.reason);
         break;
       case "vote":

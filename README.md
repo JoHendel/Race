@@ -65,7 +65,7 @@ APEX RUSH is a free, open-source arcade racer that runs entirely in the browser 
 2. Send the room code or link to your friends (up to 10 players)
 3. Everyone presses **Ready**, then the host starts the race. APEX-AI always races along, and free slots are filled with bots.
 
-The connection runs directly between browsers (WebRTC). The free public PeerJS server is only used to set up the connection. Very strict corporate or campus networks may block direct connections.
+The connection runs directly between browsers (WebRTC). The free public PeerJS server is only used to set up the connection. Mobile data and strict company or school networks can block direct connections; the game then says so after about 20 seconds. Playing in the same Wi-Fi always works, and an optional free TURN relay can be switched on for the build (secret `TURN_CREDENTIALS_URL`, see `BLOCKERS.md`).
 
 ## Controls
 

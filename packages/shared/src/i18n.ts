@@ -54,6 +54,17 @@ export const EN: Record<string, string> = {
   "Der Raumcode hat 5 Zeichen, z. B. K7QXM.": "The room code has 5 characters, e.g. K7QXM.",
   "Raum wird erstellt …": "Creating room …",
   "Verbinde …": "Connecting …",
+  "Verbinde mit dem Vermittlungsserver …": "Connecting to the matchmaking server …",
+  "Suche den Raum …": "Looking for the room …",
+  "Baue die Direktverbindung zum Host auf …": "Opening the direct connection to the host …",
+  "Der Vermittlungsserver antwortet nicht.": "The matchmaking server does not answer.",
+  "Der Vermittlungsserver ist gerade nicht erreichbar.": "The matchmaking server cannot be reached right now.",
+  "Die Verbindung zum Vermittlungsserver ist abgebrochen.": "The connection to the matchmaking server was lost.",
+  "Dieser Raumcode ist schon vergeben.": "This room code is already taken.",
+  "Keine Direktverbindung zum Host möglich. Das passiert vor allem in Mobilfunk-, Firmen- oder Schulnetzen. Probiert es im selben WLAN oder mit einem anderen Netz.":
+    "No direct connection to the host is possible. This mostly happens on mobile data or company/school networks. Try the same Wi-Fi or another network.",
+  "Der Host antwortet nicht.": "The host does not answer.",
+  Nochmal: "Retry",
   LOBBY: "LOBBY",
   "Link kopieren": "Copy link",
   "Kopiert!": "Copied!",
@@ -250,6 +261,7 @@ const EN_PATTERNS: [RegExp, string][] = [
   [/^(.*) · (\d+) Runden$/, "$1 · $2 laps"],
   [/^Raum konnte nicht erstellt werden: (.*)$/, "Could not create the room: $1"],
   [/^Beitreten fehlgeschlagen: (.*)$/, "Joining failed: $1"],
+  [/^Raum (\w{5}) nicht gefunden – ist der Host noch im Raum\?$/, "Room $1 not found – is the host still in the room?"],
   [/^Dieses Auto wird ab Level (\d+) oder mit einem Grand-Prix-Sieg freigeschaltet\.$/, "This car unlocks at level $1 or with a Grand Prix win."],
   [/^Dieses Auto wird ab Level (\d+) freigeschaltet\.$/, "This car unlocks at level $1."],
   [/^🔒 Level (\d+) oder Cup-Sieg$/, "🔒 Level $1 or cup win"],
@@ -275,7 +287,11 @@ export function translate(text: string, lang: Lang): string {
 function translateTrimmed(t: string): string | null {
   const exact = EN[t];
   if (exact !== undefined) return exact;
-  for (const [re, out] of EN_PATTERNS) if (re.test(t)) return t.replace(re, out);
+  for (const [re, out] of EN_PATTERNS) {
+    const m = re.exec(t);
+    // captured parts are translated too (e.g. an error message inside "Joining failed: …")
+    if (m) return out.replace(/\$(\d)/g, (_, i: string) => translateTrimmed(m[Number(i)] ?? "") ?? m[Number(i)] ?? "");
+  }
   // Garage labels with a price suffix, e.g. "Felgen · 200 Cr"
   const priced = /^(.+?)( · \d+ Cr)$/.exec(t);
   if (priced && EN[priced[1]!] !== undefined) return EN[priced[1]!]! + priced[2]!;

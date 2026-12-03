@@ -3,7 +3,7 @@
 export * from "./protocol";
 export * from "./transport";
 export * from "./interpolation";
-export { PeerSignaling } from "./peerSignaling";
+export { ConnectError, PeerSignaling, STUN_SERVERS, type ConnectStage, type PeerServerOptions, type PeerSignalingOptions } from "./peerSignaling";
 
 /** Erzeugt einen 5-stelligen Raumcode ohne verwechselbare Zeichen (0/O, 1/I). */
 export function createRoomCode(random: () => number = Math.random): string {

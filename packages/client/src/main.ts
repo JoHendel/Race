@@ -6,10 +6,11 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { DEFAULT_POST_FX, GradeShader, type PostFx } from "./game/postFx";
 import { CupStandings, DEFAULT_LAPS, RivalBook, NEON_HARBOR, TRACKS, WEATHER_CHOICES, WEATHER_NAMES, clampLaps, isWeatherChoice, resolveWeather, type TrackDef, type WeatherChoice } from "@apex/shared";
-import { LocalSignaling, PeerSignaling, parseRoomCode, type SignalingProvider } from "@apex/net";
+import { LocalSignaling, PeerSignaling, parseRoomCode, type ConnectStage, type PeerServerOptions, type SignalingProvider } from "@apex/net";
 import { TitleScene } from "./titleScene";
 import { runFrameHooks } from "./game/frameHooks";
 import { initSound, sound } from "./audio/sound";
+import { escapeHtml } from "./game/grid";
 import { initGamepadNav } from "./gamepadNav";
 import { PerfStats } from "./perfStats";
 import { initA11y } from "./a11ySettings";
@@ -36,7 +37,49 @@ interface ActiveScene {
 }
 
 const params = new URLSearchParams(window.location.search);
-const signaling: SignalingProvider = params.get("net") === "local" ? new LocalSignaling() : new PeerSignaling();
+/**
+ * Optional TURN relay for networks where browsers cannot reach each other directly
+ * (mobile data, strict Wi-Fi). The URL comes from the build (GitHub secret
+ * TURN_CREDENTIALS_URL → VITE_TURN_CREDENTIALS_URL) and returns an ICE server list.
+ */
+async function turnServers(): Promise<RTCIceServer[]> {
+  const url = import.meta.env.VITE_TURN_CREDENTIALS_URL as string | undefined;
+  if (!url) return [];
+  const ctrl = new AbortController();
+  const t = window.setTimeout(() => ctrl.abort(), 4000);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal });
+    const list = (await res.json()) as RTCIceServer[];
+    return Array.isArray(list) ? list.filter((s) => s && s.urls) : [];
+  } finally {
+    window.clearTimeout(t);
+  }
+}
+
+/** `?peer=host:port` uses an own PeerJS server (tests, self-hosting); default is the free public one. */
+function peerServer(): PeerServerOptions {
+  const v = params.get("peer");
+  if (!v) return {};
+  const [host, port] = v.split(":");
+  return { host, port: Number(port) || 443, path: "/", secure: !host || !/^(localhost|127\.0\.0\.1)$/.test(host) };
+}
+/** Text field of the online screen that shows connection progress (set while connecting). */
+let connectStatus: HTMLElement | null = null;
+const STAGE_TEXT: Record<ConnectStage, string> = {
+  server: "Verbinde mit dem Vermittlungsserver …",
+  room: "Suche den Raum …",
+  direct: "Baue die Direktverbindung zum Host auf …",
+};
+const signaling: SignalingProvider =
+  params.get("net") === "local"
+    ? new LocalSignaling()
+    : new PeerSignaling({
+        server: peerServer(),
+        extraIce: turnServers,
+        onStage: (stage) => {
+          if (connectStatus) connectStatus.textContent = STAGE_TEXT[stage];
+        },
+      });
 
 const canvas = document.querySelector<HTMLCanvasElement>("#scene");
 const ui = document.querySelector<HTMLElement>("#ui");
@@ -460,6 +503,7 @@ function showOnlineMenu(prefill = ""): void {
 async function hostGame(error: HTMLElement): Promise<void> {
   if (busy) return;
   busy = true;
+  connectStatus = error;
   error.textContent = "Raum wird erstellt …";
   const host = new HostSession(signaling, clientId(), storedName(), {
     onLobby: (players, settings) => lobby?.update(players, settings, host.canStart),
@@ -474,9 +518,11 @@ async function hostGame(error: HTMLElement): Promise<void> {
     await host.open();
   } catch (e) {
     error.textContent = `Raum konnte nicht erstellt werden: ${(e as Error).message}`;
+    connectStatus = null;
     busy = false;
     return;
   }
+  connectStatus = null;
   session = host;
   busy = false;
   showLobby();
@@ -486,6 +532,7 @@ async function joinGame(code: string, error: HTMLElement): Promise<void> {
   if (busy) return;
   busy = true;
   error.textContent = "Verbinde …";
+  connectStatus = error;
   const client: ClientSession = new ClientSession(signaling, code, clientId(), storedName(), {
     onLobby: (players, settings) => {
       if (!lobby && !current) showLobby();
@@ -509,10 +556,14 @@ async function joinGame(code: string, error: HTMLElement): Promise<void> {
     await client.open();
   } catch (e) {
     session = null;
-    error.textContent = `Beitreten fehlgeschlagen: ${(e as Error).message}`;
+    client.close();
+    connectStatus = null;
+    error.innerHTML = `${escapeHtml(`Beitreten fehlgeschlagen: ${(e as Error).message}`)} <button class="btn btn-ghost small" data-action="retry">Nochmal</button>`;
+    error.querySelector<HTMLButtonElement>("[data-action=retry]")!.onclick = () => void joinGame(code, error);
     busy = false;
     return;
   }
+  connectStatus = null;
   busy = false;
 }
 

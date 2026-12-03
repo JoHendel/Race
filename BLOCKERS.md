@@ -30,3 +30,12 @@ Im Container läuft nur Software-Rendering, daher lassen sich echte FPS nicht me
 2. „Rennen gegen Bots“ auf einer Strecke fahren (10 Autos).
 3. Unten in der Mitte steht die Zeile mit FPS, Frame-Zeit und Draw-Calls. Wenn dort dauerhaft um 60 FPS stehen, ist das Ziel erreicht – gern die Zahl pro Strecke in `PROGRESS.md` ergänzen.
 
+## Online-Verbindung über schwierige Netze (optional, kostenlos)
+
+Ohne Relay klappt Online nur, wenn sich die Browser direkt erreichen können. In Mobilfunk-, Firmen- oder Schulnetzen ist das oft nicht möglich; dann bleibt „Baue die Direktverbindung zum Host auf …“ stehen und es kommt nach 20 s eine Erklärung. Abhilfe ist ein kostenloses TURN-Relay (Open Relay von Metered, 20 GB/Monat frei, keine Zahlungsdaten nötig – vor der Anmeldung bitte prüfen):
+
+1. Auf https://www.metered.ca/tools/openrelay/ kostenlos registrieren und eine App anlegen.
+2. Dort die Adresse zum Abrufen der TURN-Zugangsdaten kopieren (sieht etwa so aus: `https://DEINE-APP.metered.live/api/v1/turn/credentials?apiKey=…`).
+3. Im Repo: **Settings → Secrets and variables → Actions → New repository secret**, Name `TURN_CREDENTIALS_URL`, Wert = die kopierte Adresse.
+4. Beim nächsten Push baut GitHub Actions das Spiel mit Relay. Der Schlüssel liegt nicht im Repo, nur im gebauten Spiel (bei TURN-Zugängen im Browser unvermeidlich und so vorgesehen).
+

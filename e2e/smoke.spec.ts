@@ -332,6 +332,43 @@ test("Online: a player joining during the race watches as a spectator", async ({
   await ctx.close();
 });
 
+test.describe("Online over real PeerJS/WebRTC", () => {
+  // a local PeerJS server stands in for the public one, the rest is the real network code
+  let server: { close: () => void } | null = null;
+  test.beforeAll(async () => {
+    const { PeerServer } = await import("peer");
+    await new Promise<void>((resolve) => {
+      const s = PeerServer({ port: 9123, path: "/", host: "127.0.0.1" }, () => resolve());
+      server = { close: () => (s as unknown as { close?: () => void }).close?.() };
+    });
+  });
+  test.afterAll(() => server?.close());
+
+  test("host and client meet; a wrong code gives a clear message", async ({ browser }) => {
+    test.setTimeout(120_000);
+    const q = "./?peer=127.0.0.1:9123";
+    const host = await (await browser.newContext()).newPage();
+    const client = await (await browser.newContext()).newPage();
+    const errors = [...[collectErrors(host)], ...[collectErrors(client)]];
+    await host.goto(q);
+    await host.getByTestId("online").click();
+    await host.getByTestId("host").click();
+    const code = (await host.getByTestId("room-code").textContent({ timeout: 30_000 }))!.trim();
+    // a code nobody hosts
+    await client.goto(q);
+    await client.getByTestId("online").click();
+    await client.getByTestId("code-input").fill(code === "AAAAA" ? "BBBBB" : "AAAAA");
+    await client.getByTestId("join").click();
+    await expect(client.locator("[data-field=error]")).toContainText(/nicht gefunden|not found/, { timeout: 30_000 });
+    // the real code
+    await client.getByTestId("code-input").fill(code);
+    await client.getByTestId("join").click();
+    await expect(host.getByTestId("players").locator("li")).toHaveCount(2, { timeout: 30_000 });
+    await expect(client.getByTestId("players").locator("li")).toHaveCount(2);
+    expect(errors.flat()).toEqual([]);
+  });
+});
+
 test("Online track vote: both players vote, the race starts on the chosen track", async ({ browser }) => {
   test.setTimeout(300_000);
   const ctx = await browser.newContext();

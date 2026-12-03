@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- **Online connection fixes:** clear progress while connecting (server → room → direct connection), understandable errors with a retry button instead of an endless "Connecting …", a timeout if the host does not answer, more STUN servers, one automatic retry when the matchmaking server is flaky, and the host stays reachable if its server link drops
+- Optional free TURN relay for mobile and strict networks (build secret `TURN_CREDENTIALS_URL`)
+- New browser test runs the real PeerJS/WebRTC code against a local PeerJS server
+
 ## v1.0.0 – Release
 - **Trailer:** a 37-second trailer recorded from real gameplay (MP4) and a trailer GIF at the top of the README
 - New README with screenshots of night, rain, jungle, volcano, phone controls and settings
