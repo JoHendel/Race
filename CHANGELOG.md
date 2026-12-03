@@ -2,7 +2,7 @@
 
 ## Unreleased
 - **Online connection fixes:** clear progress while connecting (server → room → direct connection), understandable errors with a retry button instead of an endless "Connecting …", a timeout if the host does not answer, more STUN servers, one automatic retry when the matchmaking server is flaky, and the host stays reachable if its server link drops
-- Optional free TURN relay for mobile and strict networks (build secret `TURN_CREDENTIALS_URL`)
+- **Relay for school, company and mobile networks:** when browsers cannot reach each other directly, the game now sends the traffic through the free public Open Relay TURN server (UDP/TCP on ports 80 and 443, TLS on 443); an own relay can be set with the build secret `TURN_CREDENTIALS_URL`, `?relay` forces the relay for testing
 - New browser test runs the real PeerJS/WebRTC code against a local PeerJS server
 
 ## v1.0.0 – Release

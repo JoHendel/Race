@@ -28,6 +28,8 @@ export interface PeerSignalingOptions {
   extraIce?: () => Promise<RTCIceServer[]>;
   /** Progress callback for the waiting screen. */
   onStage?: (stage: ConnectStage) => void;
+  /** Only use the relay (to test the TURN path). */
+  relayOnly?: boolean;
 }
 
 /** A connection error with a player-friendly message. */
@@ -64,7 +66,7 @@ export class PeerSignaling implements SignalingProvider {
 
   /** Register at the PeerJS server; one retry for flaky server connections. */
   private async openPeer(id?: string): Promise<Peer> {
-    const config = { iceServers: await this.iceServers() };
+    const config: RTCConfiguration = { iceServers: await this.iceServers(), iceTransportPolicy: this.opts.relayOnly ? "relay" : "all" };
     const attempt = (): Promise<Peer> =>
       new Promise((resolve, reject) => {
         const opts = { ...this.opts.server, config, debug: 0 as const }; // errors are handled and explained below

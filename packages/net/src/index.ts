@@ -20,3 +20,4 @@ export function parseRoomCode(input: string): string | null {
   const code = input.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
   return /^[A-HJ-NP-Z2-9]{5}$/.test(code) ? code : null;
 }
+export { OPEN_RELAY_HOST, openRelayIceServers, turnRestCredentials } from "./turn";

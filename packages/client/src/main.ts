@@ -6,7 +6,7 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { DEFAULT_POST_FX, GradeShader, type PostFx } from "./game/postFx";
 import { CupStandings, DEFAULT_LAPS, RivalBook, NEON_HARBOR, TRACKS, WEATHER_CHOICES, WEATHER_NAMES, clampLaps, isWeatherChoice, resolveWeather, type TrackDef, type WeatherChoice } from "@apex/shared";
-import { LocalSignaling, PeerSignaling, parseRoomCode, type ConnectStage, type PeerServerOptions, type SignalingProvider } from "@apex/net";
+import { LocalSignaling, PeerSignaling, openRelayIceServers, parseRoomCode, type ConnectStage, type PeerServerOptions, type SignalingProvider } from "@apex/net";
 import { TitleScene } from "./titleScene";
 import { runFrameHooks } from "./game/frameHooks";
 import { initSound, sound } from "./audio/sound";
@@ -38,19 +38,24 @@ interface ActiveScene {
 
 const params = new URLSearchParams(window.location.search);
 /**
- * Optional TURN relay for networks where browsers cannot reach each other directly
- * (mobile data, strict Wi-Fi). The URL comes from the build (GitHub secret
- * TURN_CREDENTIALS_URL → VITE_TURN_CREDENTIALS_URL) and returns an ICE server list.
+ * TURN relay for networks where browsers cannot reach each other directly (school or
+ * company Wi-Fi, mobile data). Default: the free public Open Relay with its published
+ * static-auth secret. An own relay can be set at build time (GitHub secret
+ * TURN_CREDENTIALS_URL → VITE_TURN_CREDENTIALS_URL, returns an ICE server list);
+ * `?noturn` switches the relay off for tests.
  */
 async function turnServers(): Promise<RTCIceServer[]> {
+  if (params.has("noturn")) return [];
   const url = import.meta.env.VITE_TURN_CREDENTIALS_URL as string | undefined;
-  if (!url) return [];
+  if (!url) return openRelayIceServers();
   const ctrl = new AbortController();
   const t = window.setTimeout(() => ctrl.abort(), 4000);
   try {
     const res = await fetch(url, { signal: ctrl.signal });
     const list = (await res.json()) as RTCIceServer[];
-    return Array.isArray(list) ? list.filter((s) => s && s.urls) : [];
+    return Array.isArray(list) && list.length ? list.filter((s) => s && s.urls) : openRelayIceServers();
+  } catch {
+    return openRelayIceServers();
   } finally {
     window.clearTimeout(t);
   }
@@ -76,6 +81,7 @@ const signaling: SignalingProvider =
     : new PeerSignaling({
         server: peerServer(),
         extraIce: turnServers,
+        relayOnly: params.has("relay"),
         onStage: (stage) => {
           if (connectStatus) connectStatus.textContent = STAGE_TEXT[stage];
         },

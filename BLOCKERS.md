@@ -30,7 +30,11 @@ Im Container läuft nur Software-Rendering, daher lassen sich echte FPS nicht me
 2. „Rennen gegen Bots“ auf einer Strecke fahren (10 Autos).
 3. Unten in der Mitte steht die Zeile mit FPS, Frame-Zeit und Draw-Calls. Wenn dort dauerhaft um 60 FPS stehen, ist das Ziel erreicht – gern die Zahl pro Strecke in `PROGRESS.md` ergänzen.
 
-## Online-Verbindung über schwierige Netze (optional, kostenlos)
+## Eigenes TURN-Relay (optional, nur falls das öffentliche nicht reicht)
+
+Standardmäßig nutzt das Spiel jetzt das öffentliche Open-Relay mit dem veröffentlichten Static-Auth-Schlüssel – ohne Anmeldung. Ein eigener Zugang lohnt sich nur, wenn das öffentliche Relay überlastet ist.
+
+### Alte Beschreibung
 
 Ohne Relay klappt Online nur, wenn sich die Browser direkt erreichen können. In Mobilfunk-, Firmen- oder Schulnetzen ist das oft nicht möglich; dann bleibt „Baue die Direktverbindung zum Host auf …“ stehen und es kommt nach 20 s eine Erklärung. Abhilfe ist ein kostenloses TURN-Relay (Open Relay von Metered, 20 GB/Monat frei, keine Zahlungsdaten nötig – vor der Anmeldung bitte prüfen):
 
